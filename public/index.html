@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fitbro">
+<title>Fitbro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+<style>
+  :root{
+    --bg:#0E0F11;
+    --card:#1A1C1F;
+    --card2:#222528;
+    --line:#2C2F33;
+    --text:#F2F1EC;
+    --sub:#9A9A93;
+    --muted:#6B6C68;
+    --gold:#E8A33D;
+    --gold-dim:#4A3A20;
+    --red:#D4574A;
+    --green:#4A9D6E;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text); font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif; height:100%; overscroll-behavior:none;}
+  body{padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);}
+  #app{max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+  header{padding:18px 20px 14px; position:sticky; top:0; background:var(--bg); z-index:10; border-bottom:1px solid var(--line);}
+  header .top{display:flex; align-items:baseline; justify-content:space-between;}
+  header h1{font-family:"SF Pro Display", -apple-system, sans-serif; font-size:26px; font-weight:700; letter-spacing:-0.5px; margin:0; color:var(--text);}
+  header .streak{font-size:13px; color:var(--gold); font-weight:600; display:flex; align-items:center; gap:4px;}
+  header .date{color:var(--sub); font-size:13px; margin-top:2px;}
+  .today-pill{margin-top:8px; background:var(--gold-dim); border:1px solid var(--gold); color:var(--gold); font-size:12px; font-weight:600; padding:6px 12px; border-radius:20px; font-family:inherit;}
+  main{flex:1; padding:16px 16px 100px; overflow-y:auto;}
+  nav{position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto; background:rgba(20,21,24,0.92); backdrop-filter:blur(20px); border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); z-index:20;}
+  nav button{flex:1; background:none; border:none; padding:10px 0 8px; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--muted); font-size:10.5px; font-family:inherit; font-weight:600;}
+  nav button.active{color:var(--gold);}
+  nav svg{width:24px; height:24px;}
+
+  .daypick{display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin-bottom:18px; -webkit-overflow-scrolling:touch;}
+  .daypick::-webkit-scrollbar{display:none;}
+  .daychip{flex:0 0 auto; padding:9px 14px; border-radius:20px; background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:600; color:var(--sub); white-space:nowrap;}
+  .daychip.sel{background:var(--gold); color:#1a1408; border-color:var(--gold);}
+  .daychip .done-dot{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--green); margin-left:5px;}
+
+  .section-label{font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); font-weight:700; margin:20px 0 10px;}
+  .section-label:first-child{margin-top:0;}
+
+  .quickgrid{display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:22px;}
+  .sq{aspect-ratio:1; border-radius:9px; border:1px solid var(--line); background:var(--card2); color:var(--muted); font-size:12.5px; font-weight:700; font-family:inherit;}
+  .sq.sq-partial{background:var(--gold-dim); border-color:var(--gold); color:var(--gold);}
+  .sq.sq-done{background:var(--green); border-color:var(--green); color:#0d1f15;}
+
+  .exercise{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px;}
+  .ex-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .ex-name{font-size:15.5px; font-weight:600;}
+  .ex-target{font-size:12px; color:var(--sub); margin-top:1px;}
+  .setrow{display:grid; grid-template-columns:24px 1fr 1fr 32px; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--line);}
+  .setrow:first-of-type{border-top:none;}
+  .setnum{color:var(--muted); font-size:12px; font-weight:600; text-align:center;}
+  .setrow input{width:100%; background:var(--card2); border:1px solid var(--line); border-radius:8px; color:var(--text); font-size:14px; padding:7px 6px; text-align:center; font-family:inherit;}
+  .setrow input::placeholder{color:var(--muted);}
+  .checkbtn{width:28px; height:28px; border-radius:50%; border:1.5px solid var(--line); background:none; display:flex; align-items:center; justify-content:center;}
+  .checkbtn.done{background:var(--green); border-color:var(--green);}
+  .checkbtn svg{width:15px; height:15px; stroke:var(--bg); display:none;}
+  .checkbtn.done svg{display:block;}
+
+  .bw-card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px;}
+  .bw-row{display:flex; gap:10px; align-items:center;}
+  .bw-row input{flex:1; background:var(--card2); border:1px solid var(--line); border-radius:10px; color:var(--text); font-size:16px; padding:10px 12px; font-family:inherit;}
+  .bw-row button{background:var(--gold); color:#1a1408; border:none; border-radius:10px; padding:10px 18px; font-weight:700; font-size:14px; font-family:inherit;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
+  .stat .num{font-size:22px; font-weight:700; color:var(--gold);}
+  .stat .lbl{font-size:11.5px; color:var(--sub); margin-top:2px; font-weight:600;}
+  .bw-list{display:flex; flex-direction:column-reverse;}
+  .bw-item{display:flex; justify-content:space-between; padding:10px 0; border-top:1px solid var(--line); font-size:14px;}
+  .bw-item .d{color:var(--sub);}
+  .bw-item .w{font-weight:600;}
+  .bw-item .del{color:var(--red); font-size:12px; font-weight:600;}
+
+  .contrib-title{font-size:12px; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); font-weight:700; margin-bottom:10px;}
+  .contrib-wrap{overflow-x:auto; margin-bottom:22px; -webkit-overflow-scrolling:touch; padding-bottom:2px;}
+  .contrib-wrap::-webkit-scrollbar{height:3px;}
+  .contrib-grid{display:inline-grid; grid-template-rows:13px repeat(7,10px); gap:3px;}
+  .contrib-month{font-size:9.5px; color:var(--muted); grid-row:1; white-space:nowrap;}
+  .contrib-day{font-size:8.5px; color:var(--muted); text-align:right; padding-right:5px;}
+  .contrib-cell{width:10px; height:10px; border-radius:2.5px; background:var(--card2);}
+  .contrib-cell.on{background:var(--green);}
+  .weekgrid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:20px;}
+  .weeknav{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .weeknav button{background:var(--card); border:1px solid var(--line); border-radius:10px; width:36px; height:36px; color:var(--text); display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .weeknav-label{text-align:center;}
+  .wn-main{font-size:15.5px; font-weight:700;}
+  .wn-sub{font-size:12px; color:var(--sub); margin-top:1px;}
+  .liftcard{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px;}
+  .lift-row{display:flex; gap:24px; margin:10px 0;}
+  .lift-num{font-size:19px; font-weight:700; color:var(--text);}
+  .lift-lbl{font-size:11.5px; color:var(--sub); font-weight:600; margin-top:1px;}
+  .delta{font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; gap:4px;}
+  .delta.up{color:var(--green);}
+  .delta.down{color:var(--red);}
+  .delta.neutral{color:var(--sub);}
+  .delta.new{color:var(--gold);}
+  .wcell{aspect-ratio:1; border-radius:8px; background:var(--card); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--muted); font-weight:600; font-family:inherit; padding:0; position:relative;}
+  .wcell.trained{background:var(--gold-dim); border-color:var(--gold); color:var(--gold);}
+  .wcell.sel{box-shadow:0 0 0 2px var(--text) inset;}
+  .daydetail{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:20px;}
+  .dd-head{font-size:14.5px; font-weight:700; margin-bottom:10px;}
+  .dd-daytype{font-size:12px; color:var(--gold); font-weight:600; margin-bottom:10px;}
+  .dd-ex{margin-bottom:12px;}
+  .dd-ex:last-child{margin-bottom:0;}
+  .dd-exname{font-size:13.5px; font-weight:600; margin-bottom:6px;}
+  .dd-sets{display:flex; flex-wrap:wrap; gap:6px;}
+  .dd-set{background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:4px 9px; font-size:12px; color:var(--sub);}
+  .empty{text-align:center; color:var(--muted); font-size:13.5px; padding:30px 10px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="top">
+      <h1>Fitbro</h1>
+      <div class="streak" id="streakDisplay"></div>
+    </div>
+    <div class="date" id="dateDisplay"></div>
+    <div id="datePill"></div>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button class="tab" data-tab="today">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
+      Today
+    </button>
+    <button class="tab" data-tab="week">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+      Week
+    </button>
+    <button class="tab" data-tab="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>
+      Progress
+    </button>
+  </nav>
+</div>
+
+<script>
+const PLAN = {
+  "Day 1 - Chest & Abs": [
+    {name:"Barbell Bench Press", target:"4 x 6-8"},
+    {name:"Incline Dumbbell Press", target:"3 x 8-10"},
+    {name:"Cable Fly", target:"3 x 12-15"},
+    {name:"Hanging Leg Raise", target:"3 x 15"},
+    {name:"Cable Crunch", target:"3 x 15"},
+    {name:"Plank (seconds)", target:"3 x 45-60s"}
+  ],
+  "Day 2 - Back & Biceps": [
+    {name:"Lat Pulldown / Pull-ups", target:"4 x 8-10"},
+    {name:"Barbell Row", target:"3 x 8-10"},
+    {name:"Seated Cable Row", target:"3 x 10-12"},
+    {name:"Barbell Curl", target:"4 x 8-10"},
+    {name:"Incline Dumbbell Curl", target:"3 x 10-12"},
+    {name:"Preacher Curl", target:"3 x 12"},
+    {name:"Hammer Curl", target:"3 x 12"}
+  ],
+  "Day 3 - Legs & Abs": [
+    {name:"Squat", target:"4 x 6-8"},
+    {name:"Romanian Deadlift", target:"3 x 8-10"},
+    {name:"Leg Press", target:"3 x 10-12"},
+    {name:"Leg Curl", target:"3 x 12"},
+    {name:"Standing Calf Raise", target:"4 x 15-20"},
+    {name:"Weighted Sit-ups", target:"3 x 15"},
+    {name:"Russian Twists", target:"3 x 20"}
+  ],
+  "Day 4 - Shoulders & Triceps": [
+    {name:"Overhead Press", target:"4 x 6-8"},
+    {name:"Lateral Raise", target:"4 x 12-15"},
+    {name:"Rear Delt Fly", target:"3 x 15"},
+    {name:"Close-Grip Bench Press", target:"4 x 8-10"},
+    {name:"Skull Crushers", target:"3 x 10-12"},
+    {name:"Overhead Rope Extension", target:"3 x 12"},
+    {name:"Triceps Dips", target:"3 x 10-12"}
+  ],
+  "Day 5 - Arms Specialization & Abs": [
+    {name:"Barbell Curl (superset)", target:"3 rounds"},
+    {name:"Close-Grip Push-up (superset)", target:"3 rounds"},
+    {name:"Dumbbell Curl - slow eccentric", target:"3 x 10"},
+    {name:"Cable Curl", target:"3 x 12"},
+    {name:"Diamond Push-ups", target:"3 x 15"},
+    {name:"Triceps Rope Pushdown", target:"3 x 15"},
+    {name:"Hanging Leg Raise", target:"3 x 15"},
+    {name:"Cable Crunch", target:"3 x 15"}
+  ]
+};
+const DAY_KEYS = Object.keys(PLAN);
+
+function todayISO(d){
+  d = d || new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtDate(iso){
+  const d = new Date(iso+"T00:00:00");
+  return d.toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric'});
+}
+function setsCountFromTarget(target){
+  const m = target.match(/^(\d+)/);
+  return m ? parseInt(m[1]) : 3;
+}
+
+let state = { logs:{}, bodyweights:[], selectedDate: todayISO(), currentTab:'today', selectedWeekDay: null };
+
+async function loadAll(){
+  try{
+    const res = await fetch('/api/data');
+    const data = await res.json();
+    state.logs = data.logs || {};
+    state.bodyweights = data.bodyweights || [];
+  }catch(e){ state.logs = {}; state.bodyweights = []; }
+  render();
+}
+
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{
+      await fetch('/api/data', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ logs: state.logs, bodyweights: state.bodyweights })
+      });
+    }catch(e){}
+  }, 300);
+}
+function saveLogs(){ scheduleSave(); }
+function saveBodyweights(){ scheduleSave(); }
+
+function getLogForDate(iso){
+  if(!state.logs[iso]) state.logs[iso] = { dayType: null, exercises: {} };
+  return state.logs[iso];
+}
+
+function ensureExercise(log, dayType, exName, numSets){
+  if(!log.exercises[exName]){
+    log.exercises[exName] = Array.from({length:numSets}, ()=>({reps:'',weight:'',done:false}));
+  }
+  return log.exercises[exName];
+}
+
+function computeStreak(){
+  let streak = 0;
+  let d = new Date();
+  for(let i=0;i<365;i++){
+    const iso = todayISO(d);
+    const log = state.logs[iso];
+    const trained = log && log.dayType && Object.values(log.exercises).some(sets=>sets.some(s=>s.done));
+    if(trained){ streak++; d.setDate(d.getDate()-1); }
+    else if(i===0){ d.setDate(d.getDate()-1); continue; }
+    else break;
+  }
+  return streak;
+}
+
+function render(){
+  document.querySelectorAll('nav .tab').forEach(b=>{
+    b.classList.toggle('active', b.dataset.tab===state.currentTab);
+  });
+  document.getElementById('dateDisplay').textContent = fmtDate(state.selectedDate);
+  const pill = document.getElementById('datePill');
+  if(state.currentTab==='today' && state.selectedDate !== todayISO()){
+    pill.innerHTML = `<button id="backToToday" class="today-pill">Viewing ${fmtDate(state.selectedDate)} — tap to return to today</button>`;
+    document.getElementById('backToToday').onclick = ()=>{ state.selectedDate = todayISO(); render(); };
+  } else {
+    pill.innerHTML = '';
+  }
+  const streak = computeStreak();
+  document.getElementById('streakDisplay').innerHTML = streak>0 ? `\u{1F525} ${streak} day${streak>1?'s':''}` : '';
+
+  const main = document.getElementById('main');
+  if(state.currentTab==='today') renderToday(main);
+  else if(state.currentTab==='week') renderWeek(main);
+  else renderProgress(main);
+}
+
+function isTrainedDate(iso){
+  const log = state.logs[iso];
+  return !!(log && log.dayType && Object.values(log.exercises).some(sets=>sets.some(s=>s.done)));
+}
+
+function renderContribGrid(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const end = new Date(today);
+  end.setDate(end.getDate() + (6 - end.getDay()));
+  const numWeeks = 53;
+  const start = new Date(end);
+  start.setDate(end.getDate() - (numWeeks*7 - 1));
+
+  const weeks = [];
+  let cur = new Date(start);
+  for(let w=0; w<numWeeks; w++){
+    const week = [];
+    for(let d=0; d<7; d++){ week.push(new Date(cur)); cur.setDate(cur.getDate()+1); }
+    weeks.push(week);
+  }
+
+  let html = `<div class="contrib-title">Training activity</div><div class="contrib-wrap"><div class="contrib-grid" id="contribGrid" style="grid-template-columns:22px repeat(${numWeeks},10px);">`;
+  const dayLabels = {1:'Mon',3:'Wed',5:'Fri'};
+  for(let d=0; d<7; d++){
+    if(dayLabels[d]) html += `<div class="contrib-day" style="grid-column:1; grid-row:${d+2};">${dayLabels[d]}</div>`;
+  }
+  let lastMonth = null;
+  weeks.forEach((week, wi)=>{
+    const m = week[0].getMonth();
+    if(m !== lastMonth){
+      html += `<div class="contrib-month" style="grid-column:${wi+2};">${week[0].toLocaleDateString(undefined,{month:'short'})}</div>`;
+      lastMonth = m;
+    }
+    week.forEach((day, di)=>{
+      if(day > today){
+        html += `<div class="contrib-cell" style="grid-column:${wi+2}; grid-row:${di+2}; visibility:hidden;"></div>`;
+        return;
+      }
+      const iso = todayISO(day);
+      const on = isTrainedDate(iso);
+      html += `<div class="contrib-cell ${on?'on':''}" style="grid-column:${wi+2}; grid-row:${di+2};" title="${iso}"></div>`;
+    });
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function renderToday(main){
+  const log = getLogForDate(state.selectedDate);
+  let html = '<div class="daypick">';
+  DAY_KEYS.forEach(k=>{
+    const sel = log.dayType===k;
+    html += `<button class="daychip ${sel?'sel':''}" data-day="${encodeURIComponent(k)}">${k.split(' - ')[0]}</button>`;
+  });
+  html += '</div>';
+
+  if(!log.dayType){
+    html += '<div class="empty">Pick which workout day you\'re doing above to start logging sets.</div>';
+    main.innerHTML = html;
+    attachTodayHandlers();
+    return;
+  }
+
+  const exercises = PLAN[log.dayType];
+  exercises.forEach(ex=>{
+    ensureExercise(log, log.dayType, ex.name, setsCountFromTarget(ex.target));
+  });
+
+  html += '<div class="section-label">Quick glance</div>';
+  html += '<div class="quickgrid">';
+  exercises.forEach((ex,i)=>{
+    const sets = log.exercises[ex.name];
+    const done = sets.every(s=>s.done);
+    const started = sets.some(s=>s.done);
+    const cls = done ? 'sq-done' : (started ? 'sq-partial' : '');
+    html += `<button class="sq ${cls}" data-scroll="${i}" title="${ex.name}">${i+1}</button>`;
+  });
+  html += '</div>';
+
+  html += `<div class="section-label">${log.dayType.split(' - ')[1] || log.dayType}</div>`;
+  exercises.forEach((ex,i)=>{
+    const sets = log.exercises[ex.name];
+    html += `<div class="exercise" id="ex-block-${i}" data-ex="${encodeURIComponent(ex.name)}">
+      <div class="ex-head">
+        <div><div class="ex-name">${ex.name}</div><div class="ex-target">${ex.target}</div></div>
+      </div>`;
+    sets.forEach((s,i2)=>{
+      html += `<div class="setrow" data-set="${i2}">
+        <div class="setnum">${i2+1}</div>
+        <input type="number" inputmode="numeric" min="0" placeholder="reps" value="${s.reps}" data-field="reps">
+        <input type="number" inputmode="decimal" min="0" placeholder="lb" value="${s.weight}" data-field="weight">
+        <div class="checkbtn ${s.done?'done':''}" data-field="done"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  main.innerHTML = html;
+  attachTodayHandlers();
+}
+
+function attachTodayHandlers(){
+  document.querySelectorAll('.daychip').forEach(chip=>{
+    chip.onclick = ()=>{
+      const day = decodeURIComponent(chip.dataset.day);
+      const log = getLogForDate(state.selectedDate);
+      log.dayType = log.dayType===day ? log.dayType : day;
+      log.dayType = day;
+      saveLogs();
+      render();
+    };
+  });
+  document.querySelectorAll('.sq').forEach(sq=>{
+    sq.onclick = ()=>{
+      const el = document.getElementById('ex-block-'+sq.dataset.scroll);
+      if(el) el.scrollIntoView({behavior:'smooth', block:'center'});
+    };
+  });
+  document.querySelectorAll('.exercise').forEach(exEl=>{
+    const exName = decodeURIComponent(exEl.dataset.ex);
+    exEl.querySelectorAll('.setrow').forEach(row=>{
+      const idx = parseInt(row.dataset.set);
+      const log = getLogForDate(state.selectedDate);
+      const sets = log.exercises[exName];
+      row.querySelectorAll('input').forEach(inp=>{
+        inp.oninput = ()=>{
+          if(inp.value !== '' && parseFloat(inp.value) < 0){ inp.value = '0'; }
+          sets[idx][inp.dataset.field] = inp.value;
+          const isDone = sets[idx].reps !== '' && sets[idx].weight !== '';
+          sets[idx].done = isDone;
+          row.querySelector('.checkbtn').classList.toggle('done', isDone);
+          saveLogs();
+        };
+      });
+    });
+  });
+}
+
+function getWeekBounds(offset){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const dow = now.getDay();
+  const diffToMonday = (dow===0 ? -6 : 1-dow);
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday + offset*7);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate()+6);
+  return {start:monday, end:sunday};
+}
+
+function weekDates(offset){
+  const {start} = getWeekBounds(offset);
+  const dates = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(start);
+    d.setDate(start.getDate()+i);
+    dates.push(todayISO(d));
+  }
+  return dates;
+}
+
+function exerciseStatsForWeek(offset){
+  const dates = weekDates(offset);
+  const stats = {};
+  dates.forEach(iso=>{
+    const log = state.logs[iso];
+    if(!log || !log.exercises) return;
+    Object.entries(log.exercises).forEach(([name, sets])=>{
+      sets.forEach(s=>{
+        if(s.reps === '' || s.reps === null || s.reps === undefined) return;
+        const reps = parseFloat(s.reps);
+        if(isNaN(reps)) return;
+        const weight = (s.weight!=='' && s.weight!==null && !isNaN(parseFloat(s.weight))) ? parseFloat(s.weight) : null;
+        if(!stats[name]) stats[name] = { reps:[], weights:[] };
+        stats[name].reps.push(reps);
+        if(weight!==null) stats[name].weights.push(weight);
+      });
+    });
+  });
+  return stats;
+}
+
+function renderWeek(main){
+  if(typeof state.weekOffset !== 'number') state.weekOffset = 0;
+  const {start, end} = getWeekBounds(state.weekOffset);
+  const label = state.weekOffset===0 ? 'This week' : (state.weekOffset===-1 ? 'Last week' : (state.weekOffset===1 ? 'Next week' : `${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})} - ${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`));
+  const range = `${start.toLocaleDateString(undefined,{month:'short',day:'numeric'})} - ${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
+
+  let html = `<div class="weeknav">
+    <button id="weekPrev" aria-label="Previous week"><i class="ti ti-chevron-left"></i></button>
+    <div class="weeknav-label"><div class="wn-main">${label}</div><div class="wn-sub">${range}</div></div>
+    <button id="weekNext" aria-label="Next week"><i class="ti ti-chevron-right"></i></button>
+  </div>`;
+
+  const dates = weekDates(state.weekOffset);
+  html += '<div class="weekgrid">';
+  dates.forEach(iso=>{
+    const trained = isTrainedDate(iso);
+    const dow = new Date(iso+"T00:00:00").toLocaleDateString(undefined,{weekday:'short'});
+    const isToday = iso===todayISO();
+    const sel = state.selectedWeekDay===iso;
+    html += `<button class="wcell ${trained?'trained':''} ${sel?'sel':''}" data-date="${iso}" style="${isToday?'border-color:var(--gold);':''}">${dow[0]}</button>`;
+  });
+  html += '</div>';
+
+  if(state.selectedWeekDay && dates.includes(state.selectedWeekDay)){
+    html += renderDayDetail(state.selectedWeekDay);
+  }
+
+  const thisStats = exerciseStatsForWeek(state.weekOffset);
+  const lastStats = exerciseStatsForWeek(state.weekOffset-1);
+  const names = Object.keys(thisStats);
+
+  html += '<div class="section-label">Weight progression</div>';
+  if(names.length===0){
+    html += '<div class="empty">No sets logged this week yet. Log reps and weight on Today to see your min, max, and week-over-week change here.</div>';
+  } else {
+    names.forEach(name=>{
+      const t = thisStats[name];
+      const minReps = Math.min(...t.reps);
+      const maxReps = Math.max(...t.reps);
+      const topWeight = t.weights.length ? Math.max(...t.weights) : null;
+      const l = lastStats[name];
+      const lastTop = (l && l.weights.length) ? Math.max(...l.weights) : null;
+      let deltaHtml;
+      if(topWeight===null){
+        deltaHtml = `<span class="delta neutral">No weight logged</span>`;
+      } else if(lastTop===null){
+        deltaHtml = `<span class="delta new">New this week</span>`;
+      } else {
+        const diff = topWeight - lastTop;
+        if(diff > 0) deltaHtml = `<span class="delta up"><i class="ti ti-arrow-up"></i> +${diff} lb vs last week</span>`;
+        else if(diff < 0) deltaHtml = `<span class="delta down"><i class="ti ti-arrow-down"></i> ${diff} lb vs last week</span>`;
+        else deltaHtml = `<span class="delta neutral">Same as last week</span>`;
+      }
+      html += `<div class="liftcard">
+        <div class="ex-name">${name}</div>
+        <div class="lift-row">
+          <div class="lift-stat"><div class="lift-num">${minReps===maxReps?minReps:minReps+'-'+maxReps}</div><div class="lift-lbl">Rep range</div></div>
+          <div class="lift-stat"><div class="lift-num">${topWeight!==null?topWeight+' lb':'--'}</div><div class="lift-lbl">Top weight</div></div>
+        </div>
+        ${deltaHtml}
+      </div>`;
+    });
+  }
+  main.innerHTML = html;
+
+  document.getElementById('weekPrev').onclick = ()=>{ state.weekOffset--; render(); };
+  document.getElementById('weekNext').onclick = ()=>{ state.weekOffset++; render(); };
+  document.querySelectorAll('.wcell').forEach(cell=>{
+    cell.onclick = ()=>{
+      state.selectedWeekDay = (state.selectedWeekDay === cell.dataset.date) ? null : cell.dataset.date;
+      render();
+    };
+  });
+}
+
+function renderDayDetail(iso){
+  const log = state.logs[iso];
+  const loggedExercises = log ? Object.entries(log.exercises).map(([name, sets])=>{
+    const loggedSets = sets.filter(s=>s.reps!=='');
+    return { name, loggedSets };
+  }).filter(e=>e.loggedSets.length>0) : [];
+
+  let html = `<div class="daydetail"><div class="dd-head">${fmtDate(iso)}</div>`;
+  if(loggedExercises.length===0){
+    html += `<div class="empty" style="padding:20px 0;">No data for this day.</div>`;
+  } else {
+    if(log.dayType) html += `<div class="dd-daytype">${log.dayType.split(' - ')[0]}</div>`;
+    loggedExercises.forEach(({name, loggedSets})=>{
+      html += `<div class="dd-ex"><div class="dd-exname">${name}</div><div class="dd-sets">`;
+      loggedSets.forEach(s=>{
+        html += `<span class="dd-set">${s.reps} reps${s.weight!==''?' \u00d7 '+s.weight+' lb':''}</span>`;
+      });
+      html += `</div></div>`;
+    });
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderProgress(main){
+  const bws = state.bodyweights.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const latest = bws.length ? bws[bws.length-1].weight : null;
+  const first = bws.length ? bws[0].weight : null;
+  const change = (latest!==null && first!==null) ? (latest-first).toFixed(1) : null;
+  const totalWorkouts = Object.values(state.logs).filter(l=>l.dayType && Object.values(l.exercises).some(sets=>sets.some(s=>s.done))).length;
+
+  let html = renderContribGrid();
+  html += '<div class="stat-grid">';
+  html += `<div class="stat"><div class="num">${latest!==null?latest+' lb':'--'}</div><div class="lbl">Current weight</div></div>`;
+  html += `<div class="stat"><div class="num">${change!==null?(change>=0?'+':'')+change+' lb':'--'}</div><div class="lbl">Total change</div></div>`;
+  html += `<div class="stat"><div class="num">${totalWorkouts}</div><div class="lbl">Workouts logged</div></div>`;
+  html += `<div class="stat"><div class="num">${computeStreak()}</div><div class="lbl">Day streak</div></div>`;
+  html += '</div>';
+
+  html += `<div class="bw-card">
+    <div class="section-label" style="margin-top:0">Log bodyweight</div>
+    <div class="bw-row">
+      <input type="number" inputmode="decimal" id="bwInput" placeholder="Weight in lb">
+      <button id="bwAddBtn">Add</button>
+    </div>
+  </div>`;
+
+  html += '<div class="section-label">History</div>';
+  if(bws.length===0){
+    html += '<div class="empty">No weigh-ins yet. Log your first above.</div>';
+  } else {
+    html += '<div class="bw-list">';
+    bws.slice().reverse().forEach(b=>{
+      html += `<div class="bw-item"><span class="d">${fmtDate(b.date)}</span><span><span class="w">${b.weight} lb</span> <button class="del" data-date="${b.date}" style="background:none;border:none;margin-left:10px;">remove</button></span></div>`;
+    });
+    html += '</div>';
+  }
+
+  main.innerHTML = html;
+
+  const contribWrap = document.querySelector('.contrib-wrap');
+  if(contribWrap) contribWrap.scrollLeft = contribWrap.scrollWidth;
+
+  document.getElementById('bwAddBtn').onclick = ()=>{
+    const inp = document.getElementById('bwInput');
+    const val = parseFloat(inp.value);
+    if(!val || val<=0) return;
+    const iso = todayISO();
+    const existing = state.bodyweights.find(b=>b.date===iso);
+    if(existing) existing.weight = val;
+    else state.bodyweights.push({date:iso, weight:val});
+    saveBodyweights();
+    render();
+  };
+  document.querySelectorAll('.del').forEach(btn=>{
+    btn.onclick = ()=>{
+      state.bodyweights = state.bodyweights.filter(b=>b.date!==btn.dataset.date);
+      saveBodyweights();
+      render();
+    };
+  });
+}
+
+document.querySelectorAll('nav .tab').forEach(b=>{
+  b.onclick = ()=>{ state.currentTab = b.dataset.tab; render(); };
+});
+
+state.currentTab = 'today';
+loadAll();
+</script>
+</body>
+</html>
